@@ -1,0 +1,71 @@
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+from ucimlrepo import fetch_ucirepo
+student = fetch_ucirepo(id=320)
+X = student.data.features
+Y = student.data.targets
+parts = [part for part in (X, Y) if part is not None]
+df = pd.concat(parts, axis=1)
+df.columns = df.columns.astype(str).str.strip()
+for col in df.select_dtypes(include="object").columns:
+    df[col] = df[col].str.strip()
+df = df.drop_duplicates()
+df = df.dropna().reset_index(drop=True)
+df.to_csv("cleaned_student_dataset.csv", index=False)
+sns.set_theme(style="whitegrid")
+column_lookup = {str(col).lower(): col for col in df.columns}
+def get_col(name):
+    return column_lookup.get(name.lower())
+final_grade = get_col("G3")
+if final_grade:
+    plt.figure(figsize=(8, 5))
+    sns.histplot(data=df, x=final_grade, bins=10, kde=True)
+    plt.title("Final Grade (G3) Distribution")
+    plt.xlabel("Final Grade")
+    plt.ylabel("Number of Students")
+    plt.tight_layout()
+    plt.show()
+sex = get_col("sex")
+if sex:
+    plt.figure(figsize=(6, 5))
+    sns.countplot(data=df, x=sex)
+    plt.title("Gender Distribution")
+    plt.xlabel("Gender")
+    plt.ylabel("Number of Students")
+    plt.tight_layout()
+    plt.show()
+studytime = get_col("studytime")
+if studytime:
+    plt.figure(figsize=(8, 5))
+    sns.countplot(data=df, x=studytime)
+    plt.title("Weekly Study Time")
+    plt.xlabel("Study Time Category")
+    plt.ylabel("Number of Students")
+    plt.tight_layout()
+    plt.show()
+absences = get_col("absences")
+if absences and final_grade:
+    plt.figure(figsize=(8, 5))
+    sns.scatterplot(data=df, x=absences, y=final_grade)
+    plt.title("Absences vs Final Grade")
+    plt.xlabel("Absences")
+    plt.ylabel("Final Grade")
+    plt.tight_layout()
+    plt.show()
+previous_grade = get_col("G2")
+if previous_grade and final_grade:
+    plt.figure(figsize=(8, 5))
+    sns.scatterplot(data=df, x=previous_grade, y=final_grade)
+    plt.title("Previous Grade (G2) vs Final Grade (G3)")
+    plt.xlabel("Previous Grade (G2)")
+    plt.ylabel("Final Grade (G3)")
+    plt.tight_layout()
+    plt.show()
+numeric_df = df.select_dtypes(include="number")
+if not numeric_df.empty:
+    plt.figure(figsize=(12, 8))
+    sns.heatmap(numeric_df.corr(), annot=True, cmap="coolwarm", fmt=".2f")
+    plt.title("Correlation Heatmap")
+    plt.tight_layout()
+    plt.show()
